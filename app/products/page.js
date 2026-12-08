@@ -7,6 +7,7 @@ import { useCart } from '../../lib/useCart'
 import fallbackCatalog from '../../data/catalog.json'
 import styles from './page.module.css'
 import { apiFetch } from '../../lib/api-client'
+import { hasPayablePrice } from '../../lib/price'
 
 const normalizeProductKey = (value) =>
   String(value || '')
@@ -49,15 +50,7 @@ const formatProductName = (imagePath) => {
 }
 
 const formatProductPrice = (price) => formatCedis(price)
-const hasMeaningfulPrice = (price) => {
-  const text = String(price || '').trim()
-  if (!text) return false
-
-  const numeric = Number(text.replace(/[^0-9.]/g, ''))
-  if (!Number.isFinite(numeric)) return true
-
-  return numeric > 0
-}
+const hasMeaningfulPrice = (price) => hasPayablePrice(price)
 
 const getFallbackProductPrice = (product) =>
   (hasMeaningfulPrice(product.price)

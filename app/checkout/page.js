@@ -9,6 +9,7 @@ import styles from './checkout.module.css'
 import { apiFetch } from '../../lib/api-client'
 import BotTrapField from '../components/BotTrapField'
 import { BOT_TRAP_FIELD } from '../../lib/botTrap'
+import { parsePriceAmount } from '../../lib/price'
 
 export default function CheckoutPage() {
   const router = useRouter()
@@ -24,7 +25,7 @@ export default function CheckoutPage() {
   const [isStartingPayment, setIsStartingPayment] = useState(false)
 
   const total = getTotal()
-  const hasQuoteItems = items.some((item) => item.requiresQuote || !/[0-9]/.test(String(item.price || '')))
+  const hasQuoteItems = items.some((item) => item.requiresQuote || !parsePriceAmount(item.price))
 
   // Check for empty cart
   useEffect(() => {
@@ -234,10 +235,7 @@ export default function CheckoutPage() {
                         <span className={styles.totalCaption}>Line total</span>
                         <span className={styles.totalLabel}>
                           {item.requiresQuote ? 'To be confirmed' : `GH₵${(
-                            (Number(
-                              String(item.price || '').replace(/[^0-9.]/g, '')
-                            ) || 0) *
-                            (item.quantity || 1)
+                            parsePriceAmount(item.price) * (item.quantity || 1)
                           ).toFixed(2)}`}
                         </span>
                       </div>

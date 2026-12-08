@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useCart } from '../../lib/useCart'
 import { defaultExtensions } from '../../data/extensions'
 import { apiFetch } from '../../lib/api-client'
+import { ensureCurrency } from '../../lib/price'
 import styles from './page.module.css'
 
 const heroImages = [
@@ -71,7 +72,7 @@ export default function HairExtensionsPage() {
         <div className="container">
           <div className={styles.sectionHeading}><h2>Shop Hair Extensions</h2><p>Explore our collection and add your preferred hair extension to your bag.</p></div>
           <div className={styles.grid}>
-            {extensions.map((item) => <article key={item.id} className={styles.card}><img src={item.image} alt={`${item.name} hair extension`} /><div className={styles.cardBody}><h3>{item.name}</h3><p>{item.price}</p><button type="button" className={styles.addButton} onClick={() => handleAddToCart(item)}>{addedItem === item.id ? 'Added to Cart' : 'Add to Cart'}</button></div></article>)}
+            {extensions.map((item) => <article key={item.id} className={styles.card}><img src={item.image} alt={`${item.name} hair extension`} /><div className={styles.cardBody}><h3>{item.name}</h3><p>{ensureCurrency(item.price, 'GH₵')}</p><button type="button" className={styles.addButton} onClick={() => handleAddToCart(item)}>{addedItem === item.id ? 'Added to Cart' : 'Add to Cart'}</button></div></article>)}
           </div>
         </div>
       </section>

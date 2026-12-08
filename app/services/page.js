@@ -6,6 +6,7 @@ import fallbackCatalog from '../../data/catalog.json'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import styles from '../styles/services.module.css'
 import { apiFetch } from '../../lib/api-client'
+import { displayPrice } from '../../lib/price'
 
 const toneClass = (tone) => {
   if (!tone) return ''
@@ -43,7 +44,7 @@ const serviceSlides = [
   
 ]
 
-const formatCediPrice = (price) => String(price || '').replace(/GHS/gi, '₵')
+const formatCediPrice = (price) => displayPrice(price)
 const formatCategory = (category) => String(category || '').toLowerCase().replace(/\b\w/g, (letter) => letter.toUpperCase())
 
 export default function ServicesPage() {

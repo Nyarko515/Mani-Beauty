@@ -92,9 +92,12 @@ Everything in the price list is edited here. You do **not** need a developer for
 6. Open the live website to check that it looks right.
 
 **Tips for prices:**
-- Write prices the way you want customers to see them, for example `₵180` or `From GHS 150`.
+- For services, write the price the way you want customers to see it, for example `From GHS 150`. If you type only a number, such as `300`, the website adds the currency for you, so customers see `₵ 300`.
+- For products and hair extensions, type just the number, for example `180`. The website shows it as `GH₵180`.
 - Online payment uses the first number in the price. `From GHS 150` means the customer pays ₵150.
-- An item with no price cannot be paid for online. The customer will be asked to contact the salon.
+- Every service and product needs a price above 0. If one is missing or wrong, the website tells you which item to fix and does not save until you fix it.
+- A hair extension with no price shows as "Price on request". The customer orders it and the salon confirms the price before they pay.
+- Each service, product and hair extension needs its own name. Two items with the same name are not allowed, because payment looks up the price by name.
 
 **Tips for photos:**
 - Use JPG, PNG or WEBP photos up to 8 MB.
@@ -286,6 +289,7 @@ Copy `.env.example` to `.env` (live build) or `.env.local` (local testing). Neit
 ### 5.7 Paystack payments
 
 - Prices are always worked out **on the server** from the catalog, never taken from the browser.
+- Every catalog save is checked on the server (`lib/catalogValidation.js`): unknown fields are dropped, text is cleaned, photo links must be `/images/...` or `https://`, names must be unique, every payable price needs an amount between 0 and GH₵100,000, and a missing currency is added. One helper, `lib/price.js`, reads prices for the pages, the cart and Paystack, so the amount shown is always the amount charged.
 - Webhook URL to set in Paystack (**Settings > API Keys & Webhooks**): `<ApiEndpoint>/api/paystack/webhook`
 - Callback page after payment: `https://manibeauty.co/payment-result` (set automatically).
 - To test, use Paystack **test** keys in `.env.local`.

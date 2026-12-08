@@ -8,6 +8,7 @@ import { getCsrfTokenFromBrowser } from '../../../lib/csrf-client'
 import styles from './page.module.css'
 import { apiFetch } from '../../../lib/api-client'
 import { defaultExtensions } from '../../../data/extensions'
+import { ensureCurrency, MAX_PRICE_GHS, parsePriceAmount } from '../../../lib/price'
 
 const toneOptions = [
   { value: 'pink', label: 'Pink' },
@@ -35,6 +36,13 @@ function formatProductName(imagePath) {
 
 function priceNumber(value) {
   return String(value || '').replace(/[^0-9.]/g, '')
+}
+
+// Checks one amount typed by the admin. Returns an error message or ''.
+function priceProblem(amount, what) {
+  if (!amount) return `${what}: enter a price above 0.`
+  if (amount > MAX_PRICE_GHS) return `${what}: price is too high (max GH₵${MAX_PRICE_GHS.toLocaleString('en-GH')}).`
+  return ''
 }
 
 export default function AdminCatalogPage() {
@@ -99,7 +107,7 @@ export default function AdminCatalogPage() {
     setEditingItem({ type: 'service', categoryIdx, itemIdx: null })
     setEditFormData({
       name: '',
-      priceInput: 'From GH₵',
+      priceInput: 'From GHS ',
       duration: '',
       popular: false,
       image: '',
@@ -221,7 +229,16 @@ export default function AdminCatalogPage() {
         .map((line) => line.trim())
         .filter(Boolean)
 
-      const normalizedPrice = parsedPrices.length > 1 ? parsedPrices : parsedPrices[0] || ''
+      // Every line needs an amount; the currency is added if it was left out.
+      for (const line of parsedPrices) {
+        const problem = priceProblem(parsePriceAmount(line), `Price "${line}"`)
+        if (problem) {
+          setError(`${problem} Example: From GHS 150`)
+          return
+        }
+      }
+      const pricedLines = parsedPrices.map((line) => ensureCurrency(line))
+      const normalizedPrice = pricedLines.length > 1 ? pricedLines : pricedLines[0] || ''
       const payload = {
         name: String(editFormData.name || '').trim(),
         price: normalizedPrice,
@@ -245,10 +262,17 @@ export default function AdminCatalogPage() {
         return
       }
 
+      const productAmount = parsePriceAmount(editFormData.price)
+      const productProblem = priceProblem(productAmount, 'Product')
+      if (productProblem) {
+        setError(productProblem)
+        return
+      }
+
       const payload = {
         id: editFormData.id || `product-${Date.now()}`,
         name: String(editFormData.name || '').trim(),
-        price: `GH₵${priceNumber(editFormData.price)}`,
+        price: `GH₵${productAmount}`,
         image: String(editFormData.image || '').trim(),
       }
 
@@ -266,14 +290,22 @@ export default function AdminCatalogPage() {
       }
 
       const rawPrice = String(editFormData.price || '').trim()
-      const numericPrice = rawPrice ? `GH₵${priceNumber(rawPrice)}` : 'Price on request'
+      const extensionAmount = parsePriceAmount(rawPrice)
+      if (rawPrice) {
+        const extensionProblem = priceProblem(extensionAmount, 'Hair extension')
+        if (extensionProblem) {
+          setError(`${extensionProblem} Or leave the price blank for “Price on request”.`)
+          return
+        }
+      }
+      const numericPrice = extensionAmount ? `GH₵${extensionAmount}` : 'Price on request'
       const payload = {
         id: editFormData.id || `extension-${Date.now()}`,
         name: String(editFormData.name).trim(),
         price: numericPrice,
         details: String(editFormData.details || '').trim(),
         image: String(editFormData.image).trim(),
-        requiresQuote: !rawPrice || !/[0-9]/.test(rawPrice),
+        requiresQuote: !extensionAmount,
       }
       if (editingItem.extensionIdx !== null) newCatalog.extensions[editingItem.extensionIdx] = payload
       else newCatalog.extensions.push(payload)
@@ -341,10 +373,15 @@ export default function AdminCatalogPage() {
         body: JSON.stringify(catalog),
       })
 
+      const result = await response.json().catch(() => ({}))
       if (!response.ok) {
-        throw new Error('Save failed')
+        throw new Error(result.error || 'Save failed. Please try again.')
       }
 
+      // Show exactly what was saved (for example with the currency added).
+      if (result.catalog) {
+        setCatalog((current) => ({ ...current, ...result.catalog }))
+      }
       setStatus('Catalog saved successfully. Refresh Services and Booking pages to see updates.')
     } catch (saveError) {
       setError(saveError.message)
@@ -614,12 +651,15 @@ export default function AdminCatalogPage() {
               {editingItem.type !== 'extension' && <div className={styles.formGroup}>
                 <label>Price *</label>
                 {editingItem.type === 'service' ? (
+                  <>
                   <textarea
                     value={editFormData.priceInput || ''}
                     onChange={(e) => setEditFormData({ ...editFormData, priceInput: e.target.value })}
                     className={`${styles.input} ${styles.textarea}`}
                     placeholder={'Use one line for single price or multiple lines for tiered prices'}
                   />
+                  <p className={styles.helperText}>Example: From GHS 150. If you type only a number, the currency is added for you.</p>
+                  </>
                 ) : (
                   <div className={styles.priceInputWrap}><span>GH₵</span><input type="text" inputMode="decimal" value={editFormData.price || ''} onChange={(e) => setEditFormData({ ...editFormData, price: priceNumber(e.target.value) })} className={styles.priceInput} placeholder="120" /></div>
                 )}

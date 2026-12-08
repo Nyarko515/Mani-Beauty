@@ -9,6 +9,7 @@ import fallbackCatalog from '../../data/catalog.json'
 import styles from '../styles/booking.module.css'
 import { apiFetch } from '../../lib/api-client'
 import BotTrapField from '../components/BotTrapField'
+import { displayPrice, parsePriceAmount } from '../../lib/price'
 
 const slugify = (text) =>
   String(text || '')
@@ -21,7 +22,7 @@ const buildServiceGroups = (services) =>
     label: group.category,
     options: (group.items || []).map((item) => ({
       value: slugify(item.name),
-      label: `${item.name} - ${Array.isArray(item.price) ? item.price[0] : item.price}`,
+      label: `${item.name} - ${displayPrice(Array.isArray(item.price) ? item.price[0] : item.price)}`,
       name: item.name,
       price: item.price,
     })),
@@ -387,11 +388,7 @@ export default function BookingPage() {
   const [bookingCustomerEmail, setBookingCustomerEmail] = useState('')
   const [isStartingPayment, setIsStartingPayment] = useState(false)
 
-  const getStartingPrice = (price) => {
-    const firstPrice = Array.isArray(price) ? price[0] : price
-    const match = String(firstPrice || '').replace(/,/g, '').match(/([0-9]+(?:\.[0-9]{1,2})?)/)
-    return match ? Number(match[1]) : 0
-  }
+  const getStartingPrice = (price) => parsePriceAmount(price)
 
   const specialRequestActive = searchParams.get('specialRequest') === '1'
   const specialRequestCategory = searchParams.get('category') || ''
