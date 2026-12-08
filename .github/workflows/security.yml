@@ -39,10 +39,16 @@ jobs:
         run: npx vite build
 
       # Looks for passwords and API keys accidentally committed to the code.
-      # Free for personal GitHub accounts. If the repository belongs to a
-      # GitHub organization, add a GITLEAKS_LICENSE secret (free from gitleaks.io).
+      # Scans the whole history every time, so it also works after the history
+      # is rewritten. The download is checked against the official checksum.
       - name: Scan for committed secrets
-        uses: gitleaks/gitleaks-action@v2
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
+          GITLEAKS_VERSION: 8.24.3
+        run: |
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          file="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$file" "$base/$file"
+          curl -sSfL -o checksums.txt "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          grep " $file\$" checksums.txt | sha256sum -c -
+          tar -xzf "$file" gitleaks
+          ./gitleaks git --redact --verbose --exit-code 1 .
