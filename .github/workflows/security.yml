@@ -1,0 +1,48 @@
+name: Security and build checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          # Vite 7 needs Node 20.19 or newer.
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Fails the check when a package has a known high or critical security
+      # problem. Fix with `npm audit fix` (see README).
+      - name: Check packages for known vulnerabilities
+        run: npm audit --audit-level=high
+
+      # Makes sure the website still builds.
+      - name: Build website
+        run: npx vite build
+
+      # Looks for passwords and API keys accidentally committed to the code.
+      # Free for personal GitHub accounts. If the repository belongs to a
+      # GitHub organization, add a GITLEAKS_LICENSE secret (free from gitleaks.io).
+      - name: Scan for committed secrets
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
