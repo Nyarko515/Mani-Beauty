@@ -6,9 +6,10 @@ import { Mail, Phone, MapPin, Clock, Send, CheckCircle, Loader, MessageSquare, U
 import styles from '../styles/contact.module.css'
 import { apiFetch } from '../../lib/api-client'
 import BotTrapField from '../components/BotTrapField'
+import { syncAutofilledFields } from '../../lib/formAutofill'
 
 export default function ContactPage() {
-  const { register, handleSubmit, formState: { errors }, reset } = useForm()
+  const { register, handleSubmit, setValue, formState: { errors }, reset } = useForm()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSuccess, setIsSuccess] = useState(false)
   const [submitError, setSubmitError] = useState('')
@@ -215,7 +216,7 @@ export default function ContactPage() {
                 </div>
               )}
 
-              <form onSubmit={handleSubmit(onSubmit)}>
+              <form onSubmit={(event) => { syncAutofilledFields(event.currentTarget, setValue); return handleSubmit(onSubmit)(event) }}>
                 <BotTrapField register={register} />
                 {/* Name */}
                 <div className="form-group">

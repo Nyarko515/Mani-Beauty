@@ -9,6 +9,7 @@ import fallbackCatalog from '../../data/catalog.json'
 import styles from '../styles/booking.module.css'
 import { apiFetch } from '../../lib/api-client'
 import BotTrapField from '../components/BotTrapField'
+import { syncAutofilledFields } from '../../lib/formAutofill'
 import { displayPrice, parsePriceAmount } from '../../lib/price'
 
 const slugify = (text) =>
@@ -361,6 +362,7 @@ export default function BookingPage() {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors },
     reset,
   } = useForm()
@@ -671,7 +673,7 @@ export default function BookingPage() {
             )}
 
             <div className={`card ${styles.bookingCard}`}>
-              <form onSubmit={handleSubmit(onSubmit)}>
+              <form onSubmit={(event) => { syncAutofilledFields(event.currentTarget, setValue); return handleSubmit(onSubmit)(event) }}>
                 <BotTrapField register={register} />
                 <div className={`grid grid-2 ${styles.formGrid}`}>
                   <div className="form-group">
